@@ -43,7 +43,29 @@ class MaterialResponse:
     stability_score: float
     response_label: str
 
+# The four fractional descriptors are normalized proxies, not raw units.
+_FRACTION_FIELDS = ("defect_density", "carrier_density", "ion_mobility", "symmetry_breaking")
+_SIGNED_FIELDS = ("electric_field", "temperature_gradient", "strain")
+
+
+def validate_material_state(m):
+    """Reject invalid inputs before evaluating the unchanged model."""
+    for field in ("temperature_K",) + _FRACTION_FIELDS + _SIGNED_FIELDS:
+        value = getattr(m, field)
+        try:
+            finite = not isinstance(value, bool) and math.isfinite(value)
+        except (TypeError, ValueError, OverflowError):
+            finite = False
+        if not finite:
+            raise ValueError(f"{field} must be a finite number")
+        if field == "temperature_K" and value <= 0:
+            raise ValueError("temperature_K must be positive")
+        if field in _FRACTION_FIELDS and not 0 <= value <= 1:
+            raise ValueError(f"{field} must be in [0, 1]")
+
+
 def encode_lambda_state(m):
+    validate_material_state(m)
     T_norm = max(m.temperature_K, 1.0) / 300.0
 
     lambda_p = 1.0 + 0.35*abs(m.electric_field) + 0.25*abs(m.strain) + 0.20*m.symmetry_breaking
