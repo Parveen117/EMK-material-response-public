@@ -7,6 +7,7 @@ This release is an exploratory computational model. It is intended to expose a f
 ## Main assumptions
 
 1. The input descriptors are normalized summaries rather than raw instrument observables.
+   The v1 evaluator requires finite inputs, positive kelvin temperature, and all four fractional proxies (defect density, carrier density, ion mobility and symmetry breaking) in the closed interval [0, 1]. Electric field, temperature gradient and strain may be signed finite values. The existing valid-input formulas and demo outputs are unchanged.
 2. The four lambda coordinates are effective variables, not directly measured thermodynamic state functions in this release.
 3. The coefficient values are heuristic and dimensionless.
 4. The Onsager-style matrix is a screening construction. It is not derived here from a microscopic Hamiltonian, Green-Kubo relation, or measured transport tensor.

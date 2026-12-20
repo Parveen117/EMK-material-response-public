@@ -1,3 +1,5 @@
+from dataclasses import replace
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,6 +44,34 @@ class MaterialResponseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate_material(invalid)
 
+    def test_fractional_descriptor_bounds(self) -> None:
+        base = demo_materials()[0]
+        fields = ("defect_density", "carrier_density", "ion_mobility", "symmetry_breaking")
+        for field in fields:
+            for value in (-0.01, 1.01, float("nan"), float("inf"), -float("inf"), True):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(ValueError, field):
+                        evaluate_material(replace(base, **{field: value}))
+            for value in (0.0, 1.0):
+                with self.subTest(field=field, value=value):
+                    result = evaluate_material(replace(base, **{field: value}))
+                    self.assertTrue(math.isfinite(result.lambda_curvature))
+
+    def test_temperature_and_signed_inputs(self) -> None:
+        base = demo_materials()[0]
+        for value in (0, -1, float("nan"), float("inf"), -float("inf"), False):
+            with self.subTest(temperature=value):
+                with self.assertRaisesRegex(ValueError, "temperature_K"):
+                    evaluate_material(replace(base, temperature_K=value))
+        for field in ("electric_field", "temperature_gradient", "strain"):
+            for value in (float("nan"), float("inf"), -float("inf")):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(ValueError, field):
+                        evaluate_material(replace(base, **{field: value}))
+            signed = evaluate_material(replace(base, **{field: -0.25}))
+            positive = evaluate_material(replace(base, **{field: 0.25}))
+            self.assertEqual(signed, positive)
+
     def test_demo_writes_csv(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "demo.csv"
@@ -53,3 +83,4 @@ class MaterialResponseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
